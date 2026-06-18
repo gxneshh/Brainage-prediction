@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroAge Analyzer - 3D MRI Brain Age Estimation</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-brain-circuit"></i>
+                    <div class="pulse-ring"></div>
+                </div>
+                <div class="logo-text">
+                    <h1>NEURO-AGE<span>ANALYZER</span></h1>
+                    <p>3D MRI Brain Age Estimation & Deep Learning Diagnostics</p>
+                </div>
+            </div>
+            <div class="status-bar">
+                <div class="status-item" id="model-status">
+                    <span class="status-indicator warning"></span>
+                    <span class="status-label">Model: Checking...</span>
+                </div>
+                <div class="status-item" id="device-status">
+                    <span class="status-indicator"></span>
+                    <span class="status-label">Device: Checking...</span>
+                </div>
+                <div class="status-item" id="dataset-status">
+                    <span class="status-indicator"></span>
+                    <span class="status-label">Synthetic Brains: Checking...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN LAYOUT -->
+        <main class="dashboard-grid">
+            
+            <!-- LEFT COLUMN: INPUTS & SETUP -->
+            <section class="grid-col left-col">
+                <!-- PANEL 1: SELECT / UPLOAD MRI -->
+                <div class="glass-panel">
+                    <div class="panel-header">
+                        <i class="fa-solid fa-folder-open text-cyan"></i>
+                        <h2>MRI Scan Input</h2>
+                    </div>
+                    
+                    <div class="panel-body">
+                        <!-- Synthetic Selection -->
+                        <div class="input-group">
+                            <label for="synthetic-select">Select Synthetic Test Brain</label>
+                            <div class="select-wrapper">
+                                <select id="synthetic-select">
+                                    <option value="">-- No brains generated yet --</option>
+                                </select>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </div>
+                        </div>
+
+                        <div class="divider-text">OR</div>
+
+                        <!-- Generator Tool -->
+                        <div class="generator-tool">
+                            <div class="tool-title-row">
+                                <label>Generate New Synthetic Brain</label>
+                                <span class="badge" id="gen-age-val">45 yrs</span>
+                            </div>
+                            <input type="range" id="gen-age-slider" min="20" max="80" value="45" step="1">
+                            <button id="btn-generate-brain" class="btn btn-secondary">
+                                <i class="fa-solid fa-plus"></i> Generate Synthetic MRI
+                            </button>
+                        </div>
+
+                        <div class="divider-text">OR</div>
+
+                        <!-- File Upload -->
+                        <div class="upload-zone" id="drop-zone">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <p>Drag & Drop NIfTI Scan</p>
+                            <span>Supports .nii or .nii.gz files</span>
+                            <input type="file" id="file-input" accept=".nii,.nii.gz" style="display: none;">
+                            <button id="btn-browse-file" class="btn btn-tertiary">Browse Files</button>
+                        </div>
+                        <div id="file-name-display" class="file-name-info" style="display: none;">
+                            <i class="fa-solid fa-file-medical"></i> <span id="selected-file-name">filename.nii.gz</span>
+                        </div>
+
+                        <!-- Inputs -->
+                        <div class="input-group margin-top-lg">
+                            <label for="chrono-age-input">Subject Chronological Age</label>
+                            <input type="number" id="chrono-age-input" min="1" max="120" value="45" class="form-input">
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button id="btn-analyze" class="btn btn-primary btn-block margin-top-md" disabled>
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Run Brain Age Prediction
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PANEL 2: MODEL TRAINING -->
+                <div class="glass-panel">
+                    <div class="panel-header">
+                        <i class="fa-solid fa-gears text-purple"></i>
+                        <h2>Model Training Studio</h2>
+                    </div>
+                    <div class="panel-body">
+                        <p class="panel-description">
+                            Train the 3D CNN model on the synthetic brains. It learns ventricular enlargement and cortical thinning features.
+                        </p>
+                        
+                        <div class="training-controls">
+                            <div class="input-group">
+                                <div class="tool-title-row">
+                                    <label for="epochs-input">Training Epochs</label>
+                                    <span class="badge badge-purple" id="epochs-val">15</span>
+                                </div>
+                                <input type="range" id="epochs-input" min="5" max="40" value="15" step="5">
+                            </div>
+                            <button id="btn-start-training" class="btn btn-purple btn-block">
+                                <i class="fa-solid fa-play"></i> Start Model Training
+                            </button>
+                        </div>
+
+                        <!-- Training Progress Overlay -->
+                        <div id="training-progress-container" class="training-progress" style="display: none;">
+                            <div class="progress-header">
+                                <span class="status-pulse"></span>
+                                <span id="train-status-text">Training Model...</span>
+                            </div>
+                            <div class="progress-bar-bg">
+                                <div id="train-progress-bar" class="progress-bar-fill" style="width: 0%;"></div>
+                            </div>
+                            <div class="epoch-label">
+                                <span>Epoch <span id="curr-epoch">0</span>/<span id="total-epochs">0</span></span>
+                                <span id="current-mae">-</span>
+                            </div>
+                            <div class="chart-container" style="height: 120px; position: relative;">
+                                <canvas id="train-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CENTER COLUMN: INTERACTIVE 3D SLICE VIEWER -->
+            <section class="grid-col center-col">
+                <div class="glass-panel main-viewer-panel">
+                    <div class="panel-header viewer-header">
+                        <div class="header-left">
+                            <i class="fa-solid fa-circle-nodes text-cyan"></i>
+                            <h2>Interactive 3D Slice Viewer</h2>
+                        </div>
+                        <div class="viewer-tabs">
+                            <button class="view-tab active" data-axis="axial">Axial</button>
+                            <button class="view-tab" data-axis="coronal">Coronal</button>
+                            <button class="view-tab" data-axis="sagittal">Sagittal</button>
+                        </div>
+                    </div>
+                    
+                    <div class="viewer-body">
+                        <!-- Screen area -->
+                        <div class="mri-viewport">
+                            <div class="viewport-overlay top-left">
+                                <span>RE: Brain Age Analyser</span>
+                                <span>ID: <span id="scan-session-id">No Session</span></span>
+                            </div>
+                            <div class="viewport-overlay top-right">
+                                <span>Plane: <span id="viewing-plane">Axial</span></span>
+                                <span>Voxel Size: 1.5mm³</span>
+                            </div>
+                            <div class="viewport-overlay bottom-left">
+                                <span>Antigravity-AI Diagnostics</span>
+                            </div>
+                            <div class="viewport-overlay bottom-right">
+                                <span>Slice: <span id="slice-indicator">32</span>/64</span>
+                            </div>
+
+                            <!-- Screen Image / Canvas -->
+                            <div class="image-wrapper" id="image-wrapper">
+                                <div id="loading-overlay" class="mri-loading-overlay" style="display: none;">
+                                    <div class="spinner"></div>
+                                    <p>Processing MRI Volume...</p>
+                                </div>
+                                <div id="viewer-placeholder" class="viewer-placeholder">
+                                    <i class="fa-solid fa-microscope animate-float"></i>
+                                    <p>Load and analyze an MRI scan to begin 3D visualization</p>
+                                </div>
+                                <img id="slice-image" src="" alt="MRI Slice View" style="display: none;">
+                            </div>
+                        </div>
+
+                        <!-- Slice slider -->
+                        <div class="slice-slider-row">
+                            <i class="fa-solid fa-layer-group"></i>
+                            <input type="range" id="slice-slider" min="0" max="63" value="32" disabled>
+                            <span class="slice-counter"><span id="slice-num">32</span></span>
+                        </div>
+
+                        <!-- Controls -->
+                        <div class="viewer-controls">
+                            <!-- Explainable AI -->
+                            <div class="xai-toggle-panel">
+                                <div class="toggle-control">
+                                    <label class="switch">
+                                        <input type="checkbox" id="saliency-toggle" disabled>
+                                        <span class="slider-round"></span>
+                                    </label>
+                                    <div class="toggle-labels">
+                                        <span class="primary-label">Saliency Map Overlay (Explainable AI)</span>
+                                        <span class="secondary-label">Highlight neural structures influencing predicted age</span>
+                                    </div>
+                                </div>
+                                <div class="saliency-opacity-control">
+                                    <label>Opacity</label>
+                                    <input type="range" id="opacity-slider" min="0.1" max="0.9" value="0.5" step="0.05" disabled>
+                                </div>
+                            </div>
+                            
+                            <div class="saliency-legend" id="saliency-legend" style="opacity: 0.3;">
+                                <span>Saliency Impact:</span>
+                                <div class="legend-bar"></div>
+                                <div class="legend-labels">
+                                    <span>Low / Background</span>
+                                    <span>High / Atrophy Regions</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT COLUMN: RESULTS & CLINICAL ANALYSIS -->
+            <section class="grid-col right-col">
+                <div class="glass-panel results-panel">
+                    <div class="panel-header">
+                        <i class="fa-solid fa-chart-line text-cyan"></i>
+                        <h2>Prediction Report</h2>
+                    </div>
+                    
+                    <div class="panel-body">
+                        <!-- Large metrics -->
+                        <div class="metrics-summary-container">
+                            <div class="gauge-display-container">
+                                <svg class="gauge-ring" width="160" height="160">
+                                    <circle class="gauge-ring-bg" cx="80" cy="80" r="70"></circle>
+                                    <circle class="gauge-ring-fill" id="gauge-fill" cx="80" cy="80" r="70" stroke-dasharray="440" stroke-dashoffset="440"></circle>
+                                </svg>
+                                <div class="gauge-text">
+                                    <span class="gauge-num" id="predicted-age-display">--</span>
+                                    <span class="gauge-lbl">Est. Brain Age</span>
+                                </div>
+                            </div>
+
+                            <div class="gap-display-box" id="gap-box">
+                                <span class="gap-title">Brain Age Gap</span>
+                                <span class="gap-value" id="gap-value">--</span>
+                                <span class="gap-status-lbl" id="gap-status-lbl">Pending Analysis</span>
+                            </div>
+                        </div>
+
+                        <!-- Ages comparison table -->
+                        <div class="age-data-grid">
+                            <div class="age-data-cell">
+                                <span class="lbl">Chronological Age</span>
+                                <span class="val" id="chrono-display">--</span>
+                            </div>
+                            <div class="age-data-cell">
+                                <span class="lbl">Brain Age Gap (BAG)</span>
+                                <span class="val" id="gap-display-years">--</span>
+                            </div>
+                            <div class="age-data-cell full-width">
+                                <span class="lbl">Clinical Assessment</span>
+                                <span class="val status-glow" id="classification-desc">Awaiting input MRI scan</span>
+                            </div>
+                        </div>
+
+                        <!-- Cohort Analysis Chart -->
+                        <div class="cohort-chart-panel margin-top-md">
+                            <h3>Cohort Comparison Graph</h3>
+                            <p class="chart-desc">Your result plotted against healthy reference aging curves.</p>
+                            <div class="cohort-chart-container" style="height: 160px; position: relative;">
+                                <canvas id="cohort-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Recommendations -->
+                        <div class="recommendations-panel margin-top-md">
+                            <div class="rec-header">
+                                <i class="fa-solid fa-shield-halved text-cyan animate-pulse"></i>
+                                <h3>Neuroprotective Advice</h3>
+                            </div>
+                            <div class="rec-body">
+                                <ul class="rec-list" id="recommendations-list">
+                                    <li class="placeholder-rec">Please complete a brain scan analysis to receive personalized neuroprotective recommendations based on your Brain Age Gap (BAG).</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+        </main>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="/js/app.js"></script>
+</body>
+</html>

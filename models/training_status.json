@@ -1,0 +1,21 @@
+{
+  "status": "completed",
+  "current_epoch": 3,
+  "total_epochs": 3,
+  "train_losses": [
+    2875.1939290364585,
+    2740.2681477864585,
+    2639.56884765625
+  ],
+  "val_losses": [
+    2230.5693359375,
+    2219.230224609375,
+    2174.7265625
+  ],
+  "mae_losses": [
+    42.29682223002116,
+    42.16283671061198,
+    41.634588877360024
+  ],
+  "message": "Model training completed successfully! Best model saved."
+}
